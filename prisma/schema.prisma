@@ -1,0 +1,63 @@
+// This file is the single source of truth for our database schema.
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Enum for User Roles (No change here)
+enum Role {
+  PATIENT
+  DOCTOR
+  FAMILY_MEMBER
+}
+
+// Model for every user in the system.
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  firstName     String
+  lastName      String
+  passwordHash  String
+  role          Role      @default(PATIENT)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // --- Relationships ---
+  // A User (if they are a patient) can have many HealthRecords. (No change here)
+  healthRecords HealthRecord[]
+
+  // --- NEW RELATIONSHIP FOR DOCTOR-PATIENT LINK ---
+  // If this user is a DOCTOR, this field will list all their patients.
+  // The `PatientLink` name connects it to the other side of the relationship.
+  patients      User[]    @relation("PatientLink")
+
+  // If this user is a PATIENT, this field will hold the ID of their doctor.
+  // The `?` makes it optional, as a patient might not have a doctor assigned yet.
+  doctorId      String?
+  // This defines the other side of the relationship.
+  doctor        User?     @relation("PatientLink", fields: [doctorId], references: [id])
+}
+
+// Model for a single health record entry. (No change here)
+model HealthRecord {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bloodPressureSystolic  Int?
+  bloodPressureDiastolic Int?
+  heartRate              Int?
+  bodyTemperature        Float?
+  bloodSugar             Int?
+  
+  symptoms    String?
+  notes       String?
+
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  String
+}
